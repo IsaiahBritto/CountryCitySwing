@@ -14,11 +14,20 @@ export type GiftCardRow = {
   paid: boolean;
   purchased_for_self: boolean;
   buyer_email: string;
-  recipient_email: string | null;
-  recipient_email_status: string;
-  deliver_at: string | null;
-  personal_message: string | null;
-  recipient_name: string | null;
   buyer_name: string | null;
+  buyer_profile_id: string | null;
+  recipient_email: string | null;
+  recipient_name: string | null;
+  recipient_profile_id: string | null;
+  recipient_email_status: string;
+  recipient_email_sent_at: string | null;
+  deliver_at: string | null;
   deliver_timezone: string | null;
+  personal_message: string | null;
+  paid_at: string | null;
+  created_at: string;
 };
+
+/** Fields returned by admin list/detail APIs. */
+export const GIFT_CARD_ADMIN_SELECT =
+  "id, code, initial_amount, balance_remaining, status, payment_method, paid, paid_at, created_at, purchased_for_self, buyer_email, buyer_name, buyer_profile_id, recipient_email, recipient_name, recipient_profile_id, personal_message, deliver_at, deliver_timezone, recipient_email_status, recipient_email_sent_at";

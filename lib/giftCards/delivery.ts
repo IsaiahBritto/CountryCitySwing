@@ -5,6 +5,9 @@ import {
   createGiftCardRecipientEmailHtml,
 } from "@/lib/email/giftCardEmails";
 import { formatDeliverAtForEmail } from "@/lib/giftCards/schedule";
+import { canResendGiftCardRecipientEmail } from "@/lib/giftCards/resendEligibility";
+
+export { canResendGiftCardRecipientEmail } from "@/lib/giftCards/resendEligibility";
 
 type GiftCardEmailRow = {
   id: string;
@@ -154,4 +157,35 @@ export async function deliverPendingGiftCardEmails(): Promise<{
     else failed++;
   }
   return { sent, failed };
+}
+
+const GIFT_CARD_EMAIL_SELECT =
+  "id,code,initial_amount,purchased_for_self,buyer_email,buyer_name,recipient_email,recipient_name,personal_message,deliver_at,deliver_timezone,recipient_email_status,paid";
+
+/** Admin-forced resend; ignores recipient_email_status and deliver_at. */
+export async function resendGiftCardRecipientEmail(
+  giftCardId: string
+): Promise<
+  | { ok: true; sentTo: string; recipient_email_status: "sent" }
+  | { ok: false; error: string }
+> {
+  const { data: card, error } = await supabaseServer
+    .from("gift_cards")
+    .select(GIFT_CARD_EMAIL_SELECT)
+    .eq("id", giftCardId)
+    .single();
+
+  if (error || !card) {
+    return { ok: false, error: "Gift card not found." };
+  }
+
+  const eligible = canResendGiftCardRecipientEmail(card);
+  if (!eligible.ok) return eligible;
+
+  const to = card.recipient_email!.trim();
+  const result = await sendGiftCardRecipientEmail(card as GiftCardEmailRow);
+  if (!result.ok) {
+    return { ok: false, error: result.error };
+  }
+  return { ok: true, sentTo: to, recipient_email_status: "sent" };
 }
